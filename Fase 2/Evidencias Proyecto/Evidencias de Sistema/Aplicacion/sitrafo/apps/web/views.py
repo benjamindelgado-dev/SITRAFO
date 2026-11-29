@@ -41,6 +41,7 @@ from apps.configuracion.services import notificaciones
 from apps.pagos.models import DocumentoCobro, TransaccionPago
 from apps.pagos.services import cobros
 from apps.produccion.models import OrdenTrabajo
+from apps.reportes.tablero import resumen_cliente
 
 from .forms import (
     CambiarClaveForm,
@@ -156,6 +157,8 @@ def inicio(request):
             "ultimas_cotizaciones": Cotizacion.objects.filter(cliente=cliente)
             .select_related("estado")
             .order_by("-creado_en")[:5],
+            # Dashboard del cliente: compras, pagos y pedidos por estado
+            "resumen": resumen_cliente(cliente),
         }
     )
     return render(request, "web/inicio.html", contexto)

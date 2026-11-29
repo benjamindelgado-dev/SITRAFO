@@ -18,6 +18,7 @@ from paneles_maestros import PanelEmpleados
 from paneles_produccion import PanelOrdenesTrabajo, VistaTaller
 from paneles_reportes import PanelReportes
 from paneles_seguridad import PanelAuditoria, PanelUsuarios
+from paneles_tablero import PanelTablero
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
@@ -120,6 +121,7 @@ class VentanaPrincipal(QMainWindow):
             ("Inventario", "kardex.leer", PanelInventario),
             ("Proveedores", "material.leer", PanelProveedores),
             ("Canal web", "canal_web.leer", PanelCanalWeb),
+            ("Tablero", "reporte.leer", PanelTablero),
             ("Reportes", "reporte.leer", PanelReportes),
             ("Integraciones", "parametro.leer", PanelIntegraciones),
             ("Avisos del sitio", "canal_web.leer", PanelAvisos),

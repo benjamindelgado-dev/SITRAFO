@@ -349,6 +349,9 @@ class ClienteAPI:
     def cotizacion_pdf(self, id_cotizacion: int) -> bytes:
         return self.descargar(f"cotizaciones/{id_cotizacion}/pdf/")
 
+    def tablero(self, desde: str, hasta: str):
+        return self.obtener("reportes/tablero/", {"desde": desde, "hasta": hasta})
+
     def reporte(self, tipo: str, desde: str, hasta: str, formato: str = "json"):
         params = {"desde": desde, "hasta": hasta, "formato": formato}
         if formato == "json":

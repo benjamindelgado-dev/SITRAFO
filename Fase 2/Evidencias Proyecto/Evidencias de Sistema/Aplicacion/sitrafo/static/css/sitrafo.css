@@ -470,3 +470,56 @@ table, .cifra, .placa__valor, .metrica__cifra,
 /* El relleno puede ser un <span> (Mis pedidos): sin display:block no toma
    ancho ni alto y la barra se veia vacia aunque hubiera avance */
 .avance__relleno { display: block; }
+
+/* ==========================================================================
+   Tablero del cliente (Mi resumen). Los graficos son SVG con anchos como
+   atributos: la CSP del sitio no permite estilos en linea.
+   ========================================================================== */
+.tablero__titulo { font-size: var(--t-m); margin-bottom: .8rem; }
+.tablero__indicadores {
+  display: grid; gap: .9rem; grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: .9rem;
+}
+.indicador {
+  background: var(--placa); border: 1px solid var(--linea); border-radius: var(--radio);
+  box-shadow: var(--sombra-baja); padding: 1rem 1.1rem;
+}
+.indicador__nombre {
+  color: var(--cobre); font-size: var(--t-xs); font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase;
+}
+.indicador__cifra {
+  font-family: var(--tipo-titulo); font-size: var(--t-l); font-weight: 700;
+  line-height: 1.2; margin-top: .35rem; font-variant-numeric: tabular-nums;
+}
+.indicador__cifra small { font-size: var(--t-s); font-weight: 600; color: var(--acero); }
+.indicador__cifra--bien { color: var(--conforme); }
+.indicador__cifra--atencion { color: var(--cobre); }
+.indicador__nota { color: var(--acero); font-size: var(--t-xs); margin-top: .2rem; }
+
+.tablero__graficos { display: grid; gap: .9rem; grid-template-columns: 1fr 1fr; }
+.grafico {
+  background: var(--placa); border: 1px solid var(--linea); border-radius: var(--radio);
+  box-shadow: var(--sombra-baja); padding: 1rem 1.1rem;
+}
+.grafico__titulo { font-weight: 600; margin-bottom: .7rem; }
+.grafico__barra { display: block; width: 100%; height: 18px; border-radius: var(--radio-chico); }
+.grafico__barra--fina { height: 12px; }
+.grafico__leyenda { display: flex; gap: 1.2rem; margin-top: .6rem; font-size: var(--t-xs); color: var(--acero); }
+.grafico__fila {
+  display: grid; grid-template-columns: 9.5rem 1fr 2rem; align-items: center;
+  gap: .7rem; margin-bottom: .45rem; font-size: var(--t-s);
+}
+.grafico__etiqueta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grafico__valor { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.relleno--fondo { fill: var(--ansi-tenue); }
+.relleno--bien { fill: var(--conforme); }
+.relleno--cobre { fill: var(--cobre-med); }
+.punto { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -1px; }
+.punto--bien { background: var(--conforme); }
+.punto--fondo { background: var(--ansi-tenue); }
+
+@media (max-width: 991px) {
+  .tablero__indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tablero__graficos { grid-template-columns: 1fr; }
+}

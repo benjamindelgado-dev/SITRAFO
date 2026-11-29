@@ -45,7 +45,7 @@ from apps.inventario.views import (
     ProveedorViewSet,
 )
 from apps.produccion.views import EmpleadoViewSet, OrdenTrabajoViewSet, TareaViewSet
-from apps.reportes.views import ReporteView
+from apps.reportes.views import ReporteView, TableroView
 from apps.seguridad.views import (
     AuditoriaViewSet,
     IngresoConControl,
@@ -107,6 +107,8 @@ urlpatterns = [
     path("auth/salir/", TokenBlacklistView.as_view(), name="token_blacklist"),
     path("auth/yo/", yo, name="yo"),
     path("pendientes/", pendientes, name="pendientes"),
+    # El tablero va antes que la ruta generica de reportes
+    path("reportes/tablero/", TableroView.as_view(), name="reporte-tablero"),
     path("reportes/<str:tipo>/", ReporteView.as_view(), name="reporte"),
     path("", include(router.urls)),
 ]

@@ -44,6 +44,62 @@
   </div>
 </div>
 
+{% if resumen.pedidos %}
+<section class="tablero mb-4" aria-labelledby="titulo-resumen">
+  <h2 id="titulo-resumen" class="tablero__titulo">Mi resumen</h2>
+  <div class="tablero__indicadores">
+    <div class="indicador">
+      <div class="indicador__nombre">Comprado</div>
+      <div class="indicador__cifra">{{ resumen.comprado_uf|floatformat:2 }} <small>UF</small></div>
+      <div class="indicador__nota">{{ resumen.pedidos }} pedido(s)</div>
+    </div>
+    <div class="indicador">
+      <div class="indicador__nombre">Pagado</div>
+      <div class="indicador__cifra indicador__cifra--bien">{{ resumen.pagado_uf|floatformat:2 }} <small>UF</small></div>
+      <div class="indicador__nota">Anticipos y saldos pagados</div>
+    </div>
+    <div class="indicador">
+      <div class="indicador__nombre">Por pagar</div>
+      <div class="indicador__cifra{% if resumen.pendiente_uf %} indicador__cifra--atencion{% endif %}">{{ resumen.pendiente_uf|floatformat:2 }} <small>UF</small></div>
+      <div class="indicador__nota">{% if resumen.pendiente_uf %}<a href="{% url 'web:mis_pedidos' %}">Ver cobros pendientes</a>{% else %}Sin cobros pendientes{% endif %}</div>
+    </div>
+    <div class="indicador">
+      <div class="indicador__nombre">Entregas a tiempo</div>
+      <div class="indicador__cifra">{% if resumen.entregas %}{{ resumen.entregas_a_tiempo_pct|floatformat:0 }} <small>%</small>{% else %}&mdash;{% endif %}</div>
+      <div class="indicador__nota">{% if resumen.entregas %}{{ resumen.entregas }} entrega(s){% else %}Aun sin entregas{% endif %}</div>
+    </div>
+  </div>
+
+  <div class="tablero__graficos">
+    <div class="grafico">
+      <div class="grafico__titulo">Estado de pago</div>
+      <svg class="grafico__barra" viewBox="0 0 100 12" preserveAspectRatio="none" role="img"
+           aria-label="Pagado {{ resumen.pagado_ancho }} por ciento del total cobrado">
+        <rect class="relleno--fondo" x="0" y="0" width="100" height="12"/>
+        <rect class="relleno--bien" x="0" y="0" width="{{ resumen.pagado_ancho }}" height="12"/>
+      </svg>
+      <div class="grafico__leyenda">
+        <span><i class="punto punto--bien"></i>Pagado {{ resumen.pagado_ancho }} %</span>
+        <span><i class="punto punto--fondo"></i>Por pagar</span>
+      </div>
+    </div>
+    <div class="grafico">
+      <div class="grafico__titulo">Pedidos por estado</div>
+      {% for fila in resumen.pedidos_por_estado %}
+        <div class="grafico__fila">
+          <span class="grafico__etiqueta">{{ fila.estado }}</span>
+          <svg class="grafico__barra grafico__barra--fina" viewBox="0 0 100 8" preserveAspectRatio="none"
+               role="img" aria-label="{{ fila.estado }}: {{ fila.cantidad }}">
+            <rect class="relleno--cobre" x="0" y="0" width="{{ fila.ancho }}" height="8"/>
+          </svg>
+          <span class="grafico__valor">{{ fila.cantidad }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
 <div class="d-flex flex-wrap gap-2 mb-4">
   <a href="{% url 'web:solicitar' %}" class="btn btn-principal">Pedir un presupuesto</a>
   <a href="{% url 'web:catalogo' %}" class="btn btn-plano">Ver el catalogo</a>
