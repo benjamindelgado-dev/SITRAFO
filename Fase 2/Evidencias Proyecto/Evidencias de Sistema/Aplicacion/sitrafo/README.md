@@ -283,6 +283,12 @@ la API para modificar o borrar un registro. Solo el Administrador la consulta.
 - **Reportes (RF-REP-01 a 06):** `/api/v1/reportes/<tipo>/` con `comercial`,
   `costos`, `consumos`, `horas` y `plazos`, exportables con `?formato=xlsx` o
   `?formato=pdf`. Panel Reportes en el escritorio.
+- **Tablero de indicadores (RF-REP-01):** `/api/v1/reportes/tablero/` reune
+  vendido, conversion, entregas a tiempo, desviacion de costo, monto por
+  cobrar y materiales bajo el minimo, con graficos de ventas por mes, embudo
+  comercial, ordenes de trabajo por estado y materiales a reponer. Panel
+  Tablero en el escritorio. El cliente ve su propio resumen (comprado,
+  pagado, por pagar y pedidos por estado) en la pagina de inicio del portal.
 - **Clientes (RF-CLI-01, 03, 04, 07, RF-ADM-03):** alta y edicion desde el
   escritorio, contactos, direcciones, historial de documentos y suspension de
   cuentas web (una cuenta suspendida pierde su sesion abierta).
@@ -546,7 +552,7 @@ docker compose exec web pytest --cov-fail-under=70
 docker compose exec web pytest
 ```
 
-308 pruebas automatizadas con 93% de cobertura sobre `apps/` (13-11-2026), por
+314 pruebas automatizadas con 93% de cobertura sobre `apps/` (29-11-2026), por
 encima del 70% exigido por RNF-13. Las llamadas a servicios externos (incluido PayPal) se
 simulan con dobles de prueba.
 

@@ -67,7 +67,7 @@ Fase 2/
       Aplicacion/sitrafo/   Código de la aplicación (API, web y escritorio)
       Base de Datos/        Esquema, datos de demostración y diccionario de datos
       Pruebas de Calidad/   Plan de pruebas PPR-01, informes PRU-01 y QA-01 y sus evidencias
-Fase 3/   Cierre y defensa: plan de pruebas PPR-01 v2.1, manuales de usuario e instalación, releases y retrospectiva final
+Fase 3/   Cierre y defensa: plan de pruebas PPR-01 v2.2, manuales de usuario e instalación, plan de contingencia CON-01, releases y retrospectiva final
 render.yaml   Despliegue en Render (web, tareas diarias y base de datos)
 ```
 
@@ -92,7 +92,7 @@ La web queda en http://localhost:8000 y la API pública en http://localhost:8000
 
 ## Pruebas
 
-- 308 pruebas automatizadas (pytest), 55 de ellas de las APIs propias, con 93 % de cobertura (13-11-2026).
+- 314 pruebas automatizadas (pytest), 55 de ellas de las APIs propias, con 93 % de cobertura (29-11-2026).
 - GitHub Actions ejecuta ruff, la revisión de migraciones y las pruebas en cada cambio; Render publica una versión solo si la integración continua termina en verde.
 - Seguridad con OWASP ZAP, prueba de carga y pruebas de interfaz con Selenium: informes PRU-01 (producción) y QA-01 (réplica local).
 
