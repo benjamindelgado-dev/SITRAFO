@@ -76,11 +76,13 @@ def costos(desde, hasta) -> dict:
            .select_related("modelo", "estado", "orden_compra__cliente").order_by("numero"))
     filas, estimado, real = [], CERO, CERO
     for ot in ots:
+        # Una orden recien generada aun no tiene horas ni consumos: su costo real es 0
+        costo_real = ot.costo_real_uf if ot.costo_real_uf is not None else CERO
         filas.append([ot.numero, ot.orden_compra.cliente.razon_social, ot.modelo.codigo,
-                      ot.estado.nombre, ot.costo_estimado_uf, ot.costo_real_uf,
+                      ot.estado.nombre, ot.costo_estimado_uf, costo_real,
                       ot.desviacion_pct])
         estimado += ot.costo_estimado_uf
-        real += ot.costo_real_uf
+        real += costo_real
     desviacion = ((real - estimado) / estimado * 100).quantize(Decimal("0.01")) \
         if estimado else CERO
     return {

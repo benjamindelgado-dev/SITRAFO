@@ -7,6 +7,7 @@ from decimal import Decimal
 import pytest
 from django.core.management import call_command
 
+from apps.calidad.test_flujo import planta  # noqa: F401
 from apps.clientes.models import Cliente
 from apps.comercial.test_flujo import _cotizar, flujo  # noqa: F401
 from apps.inventario.models import CategoriaMaterial, Material
@@ -67,12 +68,17 @@ def test_tablero_lista_materiales_bajo_minimo():
     assert critico["stock"] == "0.00" and critico["sugerido"] == "20.00"
 
 
-@pytest.mark.django_db
-def test_tablero_segun_rol_y_validacion_de_fechas():
+def test_tablero_segun_rol_y_validacion_de_fechas(planta):  # noqa: F811
+    # Una OT recien generada, sin horas ni consumos, aun no tiene costo real
+    planta["ot"].costo_real_uf = None
+    planta["ot"].save(update_fields=["costo_real_uf"])
     call_command("cargar_roles", verbosity=0)
     assert _api(matriz.OPERARIO).get(URL).status_code == 403
     calidad = _api(matriz.CALIDAD)
-    assert calidad.get(URL).status_code == 200
+    datos = calidad.get(URL)
+    assert datos.status_code == 200, datos.data
+    assert datos.data["indicadores"]["costo_real_uf"] == "0.00"
+    assert calidad.get("/api/v1/reportes/costos/").status_code == 200
     assert calidad.get(URL + "?desde=2026-12-01&hasta=2026-01-01").status_code == 400
     assert calidad.get(URL + "?desde=ayer").status_code == 400
 
