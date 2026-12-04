@@ -245,6 +245,10 @@ class ClienteAPI:
         return self.accion(f"parametros-tecnicos/{id_parametro}/estado_valor/",
                            {"id_valor": id_valor, "activo": activo})
 
+    def familias_valor_parametro(self, id_parametro: int, id_valor: int, familias: list[int]):
+        return self.accion(f"parametros-tecnicos/{id_parametro}/familias_valor/",
+                           {"id_valor": id_valor, "familias": familias})
+
     def todas_las_familias(self):
         respuesta = self.obtener("familias/", {"page_size": 200, "todas": 1})
         return respuesta.get("results", respuesta) if isinstance(respuesta, dict) else respuesta

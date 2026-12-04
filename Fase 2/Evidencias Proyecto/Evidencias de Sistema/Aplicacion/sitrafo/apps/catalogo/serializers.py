@@ -15,9 +15,12 @@ from .models import (
 
 
 class ValorParametroSerializer(serializers.ModelSerializer):
+    # Familias en que aplica el valor; vacio = todas
+    familias = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+
     class Meta:
         model = ValorParametro
-        fields = ["id_valor", "valor", "orden", "activo"]
+        fields = ["id_valor", "valor", "orden", "activo", "familias"]
 
 
 class ParametroTecnicoSerializer(serializers.ModelSerializer):

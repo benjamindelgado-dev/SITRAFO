@@ -88,7 +88,13 @@ class ParametroTecnico(models.Model):
 
 
 class ValorParametro(ActivableModel):
-    """Valor admisible de un parametro de tipo lista."""
+    """
+    Valor admisible de un parametro de tipo lista.
+
+    Un valor puede valer solo para algunas familias: el grupo de conexion
+    Dyn11 es de transformadores trifasicos y no corresponde a un monofasico.
+    Sin familias asignadas, el valor sirve para cualquier familia.
+    """
 
     id_valor = models.AutoField(primary_key=True)
     parametro = models.ForeignKey(
@@ -99,6 +105,16 @@ class ValorParametro(ActivableModel):
     orden = models.PositiveSmallIntegerField(
         default=0, verbose_name="orden de presentacion"
     )
+    familias = models.ManyToManyField(
+        FamiliaProducto, blank=True, related_name="valores_admitidos",
+        db_table="valor_parametro_familia", verbose_name="familias en que aplica",
+        help_text="Vacio: el valor aplica a todas las familias.",
+    )
+
+    def admite_familia(self, familia) -> bool:
+        """True si el valor sirve para la familia (o no esta restringido)."""
+        ids = [f.pk for f in self.familias.all()]
+        return not ids or (familia is not None and familia.pk in ids)
 
     class Meta:
         db_table = "valor_parametro"

@@ -22,6 +22,7 @@ class FamiliaProductoAdmin(admin.ModelAdmin):
 class ValorParametroInline(admin.TabularInline):
     model = ValorParametro
     extra = 2
+    filter_horizontal = ["familias"]
 
 
 @admin.register(ParametroTecnico)

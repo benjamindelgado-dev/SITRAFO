@@ -211,15 +211,20 @@ class SolicitudPresupuestoForm(BootstrapMixin, forms.ModelForm):
         self.fields["direccion"].required = False
 
         # Especificacion tecnica dinamica
-        self.parametros = list(ParametroTecnico.objects.prefetch_related("valores"))
+        self.parametros = list(ParametroTecnico.objects.prefetch_related("valores__familias"))
+        # Valores restringidos por familia, para filtrar la lista segun el modelo
+        self._restringidos = {}
         for parametro in self.parametros:
             nombre = f"param_{parametro.id_parametro}"
             etiqueta = parametro.etiqueta
 
             if parametro.tipo_dato == ParametroTecnico.TipoDato.LISTA:
-                opciones = [("", "Seleccione")] + [
-                    (v.valor, v.valor) for v in parametro.valores.filter(activo=True)
-                ]
+                vigentes = [v for v in parametro.valores.all() if v.activo]
+                restringidos = {v.valor: [f.pk for f in v.familias.all()]
+                                for v in vigentes if v.familias.all()}
+                if restringidos:
+                    self._restringidos[nombre] = restringidos
+                opciones = [("", "Seleccione")] + [(v.valor, v.valor) for v in vigentes]
                 campo = forms.ChoiceField(
                     label=etiqueta,
                     choices=opciones,
@@ -274,6 +279,18 @@ class SolicitudPresupuestoForm(BootstrapMixin, forms.ModelForm):
             if error:
                 self.add_error(campo, error)
         return datos
+
+    def familias_por_valor(self) -> dict:
+        """
+        Datos para que la web muestre solo los valores que corresponden a la
+        familia del modelo elegido. La regla la vuelve a aplicar clean(): el
+        filtro del navegador es una ayuda, no el control.
+        """
+        return {
+            "modelos": {str(m.pk): m.familia_id
+                        for m in self.fields["modelo"].queryset.only("id_modelo", "familia")},
+            "campos": self._restringidos,
+        }
 
     def campos_especificacion(self):
         """Devuelve solo los campos tecnicos, para renderizarlos aparte."""

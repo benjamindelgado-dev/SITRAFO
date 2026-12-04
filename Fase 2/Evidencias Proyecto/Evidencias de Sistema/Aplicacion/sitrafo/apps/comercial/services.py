@@ -142,7 +142,8 @@ def validar_especificacion(modelo, parametro, valor) -> str | None:
     """
     Valida un valor tecnico declarado por el cliente:
     - numerico: dentro del rango minimo y maximo del parametro;
-    - lista: uno de los valores admisibles vigentes;
+    - lista: uno de los valores admisibles vigentes y, si se eligio un modelo,
+      que corresponda a su familia (por ejemplo, el grupo de conexion);
     - si el parametro lo fija el modelo (por ejemplo, la potencia) y se eligio
       un modelo, debe coincidir con el valor de ese modelo.
     """
@@ -170,6 +171,14 @@ def validar_especificacion(modelo, parametro, valor) -> str | None:
         admisibles = set(parametro.valores.filter(activo=True).values_list("valor", flat=True))
         if admisibles and texto not in admisibles:
             return "Elija uno de los valores de la lista."
+        # El valor debe corresponder a la familia del modelo elegido: un
+        # monofasico no lleva un grupo de conexion trifasico como Dyn11
+        if modelo is not None:
+            from apps.catalogo.services import error_de_familia
+
+            error = error_de_familia(parametro, texto, modelo.familia)
+            if error:
+                return error
     if modelo is not None and parametro.fija_el_modelo:
         propio = ModeloParametro.objects.filter(modelo=modelo, parametro=parametro).first()
         if propio and propio.valor_defecto and propio.valor_defecto.strip() != texto:

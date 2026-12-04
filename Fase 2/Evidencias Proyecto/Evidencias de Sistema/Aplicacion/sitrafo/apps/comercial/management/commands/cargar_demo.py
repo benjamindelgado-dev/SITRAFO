@@ -50,7 +50,8 @@ PARAMETROS = [
      ["50", "100", "150", "250", "500"]),
     ("tension_prim", "Tension primaria", "kV", "numerico", []),
     ("tension_sec", "Tension secundaria", "V", "numerico", []),
-    ("grupo_conexion", "Grupo de conexion", "", "lista", ["Dyn11", "Dyn5", "Yzn11"]),
+    ("grupo_conexion", "Grupo de conexion", "", "lista",
+     ["Dyn11", "Dyn5", "Yzn11", "Ii0", "Ii6"]),
     ("refrigeracion", "Refrigeracion", "", "lista", ["ONAN", "ONAF"]),
 ]
 
@@ -68,8 +69,14 @@ MODELOS = [
     ("TD-250", "Transformador de distribucion 250 kVA", "trifasicos",
      ("250", "23", "400", "Dyn11", "ONAN"), "342.8000"),
     ("TM-025", "Transformador monofasico 25 kVA", "monofasicos",
-     ("50", "15", "400", "Yzn11", "ONAN"), None),
+     ("50", "15", "400", "Ii0", "ONAN"), None),
 ]
+
+# Grupos de conexion por familia: los trifasicos no aplican a un monofasico
+GRUPOS_POR_FAMILIA = {
+    "trifasicos": ["Dyn11", "Dyn5", "Yzn11"],
+    "monofasicos": ["Ii0", "Ii6"],
+}
 
 TAREAS = [
     # Horas reducidas para que la demostracion se recorra en poco tiempo
@@ -199,6 +206,11 @@ class Command(BaseCommand):
                 ValorParametro.objects.get_or_create(
                     parametro=parametro, valor=valor, defaults={"orden": orden}
                 )
+
+        for familia, grupos in GRUPOS_POR_FAMILIA.items():
+            for valor in ValorParametro.objects.filter(
+                    parametro=parametros["grupo_conexion"], valor__in=grupos):
+                valor.familias.add(familias[familia])
 
         modelos = {}
         for codigo, nombre, familia, valores, precio in MODELOS:

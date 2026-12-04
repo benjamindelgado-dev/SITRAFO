@@ -88,13 +88,14 @@ class ParametroTecnicoViewSet(viewsets.ModelViewSet):
     obligatoriedad, rango aceptable y lista de valores.
     """
 
-    queryset = ParametroTecnico.objects.prefetch_related("valores")
+    queryset = ParametroTecnico.objects.prefetch_related("valores__familias")
     serializer_class = ParametroTecnicoSerializer
     permission_classes = [CuentaOperativa, PermisoPorRol]
     modulo_permiso = "catalogo"
     acciones_cliente = ("list", "retrieve")
     permisos_accion = {"agregar_valor": "catalogo.actualizar",
-                       "estado_valor": "catalogo.actualizar"}
+                       "estado_valor": "catalogo.actualizar",
+                       "familias_valor": "catalogo.actualizar"}
     search_fields = ["codigo", "nombre"]
 
     def perform_create(self, serializer):
@@ -161,6 +162,47 @@ class ParametroTecnicoViewSet(viewsets.ModelViewSet):
         _auditar(request.user, "parametro_tecnico", parametro.codigo,
                  Auditoria.Accion.MODIFICACION, None,
                  {"valor": valor.valor, "activo": valor.activo})
+        return Response(self.get_serializer(self.get_queryset().get(pk=parametro.pk)).data)
+
+    @action(detail=True, methods=["post"])
+    def familias_valor(self, request, pk=None):
+        """
+        Define en que familias aplica un valor de la lista (por ejemplo, Dyn11
+        solo para trifasicos). Una lista vacia deja el valor para todas.
+        """
+        parametro = self.get_object()
+        valor = parametro.valores.filter(pk=request.data.get("id_valor")).first()
+        if valor is None:
+            return Response({"detalle": "Valor no encontrado."},
+                            status=status.HTTP_404_NOT_FOUND)
+        ids = request.data.get("familias") or []
+        if not isinstance(ids, list):
+            return Response({"familias": "Indique una lista de familias."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        familias = list(FamiliaProducto.objects.filter(pk__in=ids))
+        if len(familias) != len(set(ids)):
+            return Response({"familias": "Alguna familia no existe."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        # Un modelo que ya usa el valor por defecto no puede quedar fuera
+        if familias:
+            from .models import ModeloParametro
+
+            en_conflicto = (ModeloParametro.objects
+                            .filter(parametro=parametro, valor_defecto=valor.valor)
+                            .exclude(modelo__familia__in=familias)
+                            .select_related("modelo"))
+            codigos = sorted({mp.modelo.codigo for mp in en_conflicto})
+            if codigos:
+                return Response(
+                    {"detalle": f"Los modelos {', '.join(codigos)} usan {valor.valor} y son de "
+                                "otra familia. Corrija su valor por defecto antes de "
+                                "restringir el valor."},
+                    status=status.HTTP_409_CONFLICT)
+        anterior = sorted(f.nombre for f in valor.familias.all())
+        valor.familias.set(familias)
+        _auditar(request.user, "parametro_tecnico", parametro.codigo,
+                 Auditoria.Accion.MODIFICACION, {"valor": valor.valor, "familias": anterior},
+                 {"valor": valor.valor, "familias": sorted(f.nombre for f in familias)})
         return Response(self.get_serializer(self.get_queryset().get(pk=parametro.pk)).data)
 
 

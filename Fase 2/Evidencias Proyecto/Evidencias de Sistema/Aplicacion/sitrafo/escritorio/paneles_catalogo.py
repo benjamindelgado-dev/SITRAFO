@@ -123,6 +123,9 @@ class DialogoModelo(QDialog):
             self.filas.append((p, incluir, valor, obligatorio))
         gp.addWidget(self.tabla)
         capa.addWidget(grupo, 1)
+        # Las listas muestran solo los valores de la familia elegida
+        self.familia.currentIndexChanged.connect(self._filtrar_por_familia)
+        self._filtrar_por_familia()
 
         aviso = QLabel("El modelo se crea sin publicar. Revise la ficha y publiquelo desde "
                        "el panel Catalogo cuando este listo.")
@@ -140,6 +143,26 @@ class DialogoModelo(QDialog):
 
         if self.modelo:
             self._llenar()
+
+    def _filtrar_por_familia(self):
+        """
+        Un valor restringido a otras familias no se ofrece como valor por
+        defecto (por ejemplo, Dyn11 en un modelo monofasico). El backend
+        rechaza igual la combinacion; esto evita llegar al error.
+        """
+        familia = self.familia.currentData()
+        for p, _incluir, valor, _obligatorio in getattr(self, "filas", []):
+            if not isinstance(valor, QComboBox):
+                continue
+            actual = valor.currentText()
+            admitidos = [v["valor"] for v in p["valores"]
+                         if not v.get("familias") or familia in v["familias"]]
+            valor.blockSignals(True)
+            valor.clear()
+            valor.addItem("")
+            valor.addItems(admitidos)
+            valor.setCurrentText(actual if actual in admitidos else "")
+            valor.blockSignals(False)
 
     @staticmethod
     def _centrado(widget):
@@ -400,10 +423,11 @@ class DialogoParametro(QDialog):
 
         self.grupo_valores = QGroupBox("Valores de la lista")
         capa_valores = QVBoxLayout(self.grupo_valores)
-        self.tabla_valores = _tabla_simple(["Valor", "Estado"])
+        self.tabla_valores = _tabla_simple(["Valor", "Estado", "Familias en que aplica"])
         capa_valores.addWidget(self.tabla_valores)
         fila_valores = QHBoxLayout()
         for texto, accion, estilo in (("Agregar valor", self._agregar_valor, ""),
+                                      ("Familias...", self._familias_valor, ""),
                                       ("Retirar", lambda: self._estado_valor(False), "peligro"),
                                       ("Restituir", lambda: self._estado_valor(True), "exito")):
             boton = QPushButton(texto)
@@ -453,11 +477,27 @@ class DialogoParametro(QDialog):
         self.grupo_valores.setTitle("Valores de la lista" if self.parametro else
                                     "Valores de la lista (guarde el parametro para agregarlos)")
 
+    def _familias(self) -> list[dict]:
+        """Familias del catalogo, leidas una vez por dialogo."""
+        if getattr(self, "_cache_familias", None) is None:
+            try:
+                self._cache_familias = self.cliente.todas_las_familias()
+            except ErrorAPI:
+                self._cache_familias = []
+        return self._cache_familias
+
+    def _nombres_familias(self, ids: list[int]) -> str:
+        if not ids:
+            return "Todas"
+        nombres = {f["id_familia"]: f["nombre"] for f in self._familias()}
+        return ", ".join(nombres.get(i, str(i)) for i in ids)
+
     def _llenar_valores(self):
         valores = (self.parametro or {}).get("valores", [])
         self.valores = sorted(valores, key=lambda v: v.get("orden", 0))
         _celdas(self.tabla_valores, [[v["valor"], "Vigente" if v.get("activo", True) else
-                                      "Retirado"] for v in self.valores])
+                                      "Retirado", self._nombres_familias(v.get("familias", []))]
+                                     for v in self.valores])
 
     def _datos(self):
         datos = {"codigo": self.codigo.text().strip(), "nombre": self.nombre.text().strip(),
@@ -504,6 +544,50 @@ class DialogoParametro(QDialog):
                 self.parametro["id_parametro"], valor.strip())
         except ErrorAPI as error:
             QMessageBox.warning(self, "No se pudo agregar", error.mensaje)
+            return
+        self._llenar_valores()
+
+    def _familias_valor(self):
+        """
+        Restringe un valor a ciertas familias: por ejemplo, el grupo de
+        conexion Dyn11 solo para trifasicos. Sin marcar ninguna, aplica a todas.
+        """
+        fila = self.tabla_valores.currentRow()
+        if not 0 <= fila < len(self.valores):
+            QMessageBox.information(self, "Valores", "Seleccione un valor.")
+            return
+        valor = self.valores[fila]
+        familias = [f for f in self._familias() if f.get("activo", True)]
+        if not familias:
+            QMessageBox.information(self, "Familias", "No hay familias de producto vigentes.")
+            return
+        dialogo = QDialog(self)
+        dialogo.setWindowTitle(f"Familias en que aplica {valor['valor']}")
+        capa = QVBoxLayout(dialogo)
+        nota = QLabel("El cliente solo podra elegir este valor para modelos de las familias "
+                      "marcadas. Sin marcar ninguna, el valor aplica a todas.")
+        nota.setWordWrap(True)
+        capa.addWidget(nota)
+        marcas = []
+        for familia in familias:
+            marca = QCheckBox(familia["nombre"])
+            marca.setChecked(familia["id_familia"] in valor.get("familias", []))
+            capa.addWidget(marca)
+            marcas.append((familia["id_familia"], marca))
+        botones = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        botones.button(QDialogButtonBox.Ok).setText("Guardar")
+        botones.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        botones.accepted.connect(dialogo.accept)
+        botones.rejected.connect(dialogo.reject)
+        capa.addWidget(botones)
+        if dialogo.exec() != QDialog.Accepted:
+            return
+        elegidas = [id_familia for id_familia, marca in marcas if marca.isChecked()]
+        try:
+            self.parametro = self.cliente.familias_valor_parametro(
+                self.parametro["id_parametro"], valor["id_valor"], elegidas)
+        except ErrorAPI as error:
+            QMessageBox.warning(self, "No se pudo cambiar", error.mensaje)
             return
         self._llenar_valores()
 

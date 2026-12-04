@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titulo %}Pedir un presupuesto — SITRAFO{% endblock %}
 {% block contenido %}
 
@@ -58,4 +59,8 @@
     <a href="{% url 'web:catalogo' %}" class="btn btn-plano">Cancelar</a>
   </div>
 </form>
+{{ form.familias_por_valor|json_script:"familias-por-valor" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/solicitud.js' %}"></script>
 {% endblock %}
